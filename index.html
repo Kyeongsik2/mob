@@ -43,10 +43,10 @@ p{font-size:15px}
 /* 캘린더 */
 .cal{background:var(--card);padding:28px 20px;border-radius:4px;margin:0 auto 24px;max-width:340px;box-shadow:0 2px 18px rgba(0,0,0,.04)}
 .cal .ttl{font-size:16px;margin-bottom:14px}
-.cal table{width:100%;border-collapse:collapse;font-size:14px}
+.cal table{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed}
 .cal th{font-weight:400;color:var(--sub);font-size:12px;padding:6px 0}
 .cal td{padding:7px 0;height:36px}
-.cal .sun{color:#c9706b}
+.cal th.sun{color:#c9706b}
 .cal td.on span{display:inline-block;width:32px;height:32px;line-height:32px;border-radius:50%;background:var(--accent);color:#fff}
 .dday{font-size:15px}.dday b{color:var(--accent);font-weight:600}
 
@@ -170,10 +170,11 @@ const C = {
   mapImage:'images/map-area.jpg',          // 약도 이미지 (누르면 전체 안내도)
   mapFull:'images/map.jpg',
   mapEmbed:'',                             // 구글맵 "지도 퍼가기" iframe의 src 주소 (선택)
-  mapLinks:{                               // 길찾기 링크 (장소명 검색 링크 예시)
-    '네이버지도':'https://naver.me/FHOjNoEm',
+  mapQuery:'지타워컨벤션',                  // 네이버지도·T맵 앱에서 검색할 장소명
+  mapLinks:{                               // 길찾기 링크
+    '네이버지도':'naver',                   // 네이버지도 앱 바로 열기 (앱 없으면 네이버지도 웹)
     '카카오맵':'https://kko.to/AXU9bqs2qm',
-    'T맵':'https://tmap.life/'
+    'T맵':'tmap'                            // T맵 앱 바로 열기
   },
   transport:[
     ['지하철 · 셔틀버스','1·7호선 가산디지털단지역 5번 출구 바로 앞<br>2호선 구로디지털단지역 4번 출구에서 약 100m 직진 후 탑승<br>※ 셔틀버스는 15분 간격으로 순환 운행합니다'],
@@ -239,7 +240,18 @@ $('#lb').addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-sx
 /* 지도/교통 */
 if(C.mapEmbed)$('#map').innerHTML=`<iframe src="${C.mapEmbed}" loading="lazy"></iframe>`;
 else if(C.mapImage){$('#map').classList.add('img');$('#map').innerHTML=`<a href="${C.mapFull||C.mapImage}" target="_blank"><img src="${C.mapImage}" alt="오시는 길 약도" loading="lazy"></a>`;}
-$('#mapBtns').innerHTML=Object.entries(C.mapLinks).map(([k,v])=>`<a href="${v}" target="_blank" rel="noopener">${k}</a>`).join('');
+const Q=encodeURIComponent(C.mapQuery);
+const APP={
+  naver:{app:`nmap://search?query=${Q}&appname=${encodeURIComponent(location.hostname||'wedding')}`,web:`https://map.naver.com/p/search/${Q}`},
+  tmap:{app:`tmap://search?name=${Q}`,msg:'T맵 앱이 설치된 휴대폰에서 열립니다'}
+};
+$('#mapBtns').innerHTML=Object.entries(C.mapLinks).map(([k,v])=>APP[v]?`<a href="#" data-app="${v}">${k}</a>`:`<a href="${v}" target="_blank" rel="noopener">${k}</a>`).join('');
+$('#mapBtns').querySelectorAll('[data-app]').forEach(a=>a.onclick=e=>{
+  e.preventDefault();const o=APP[a.dataset.app],t=Date.now();
+  location.href=o.app;                              // 앱 실행 시도
+  setTimeout(()=>{if(document.hidden||Date.now()-t>2500)return;   // 앱이 열렸으면 종료
+    if(o.web)location.href=o.web;else toast(o.msg);},1500);
+});
 $('#trans').innerHTML=C.transport.map(([k,v])=>`<p><b>${k}</b><br>${v}</p>`).join('');
 
 /* 계좌 */
